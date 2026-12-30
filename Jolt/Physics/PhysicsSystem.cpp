@@ -2428,7 +2428,12 @@ void PhysicsSystem::JobResolveCCDContacts(PhysicsUpdateContext *ioContext, Physi
 						// are resolved here exactly as upstream (bit-identical results).
 						// (The other body is still activated below: the discrete step needs it.)
 						if (contact_settings.mCombinedRestitution > 0.0f && normal_velocity < -mPhysicsSettings.mMinVelocityForRestitution)
-							bounce_deferred = sTouchesAnotherBody(mNarrowPhaseQueryNoLock, body1, ccd_body->mBodyID2, body1.GetCenterOfMassTransform().PostTranslated(ccd_body->mFraction * ccd_body->mDeltaPosition), mPhysicsSettings.mSpeculativeContactDistance, GetDefaultBroadPhaseLayerFilter(body1.GetObjectLayer()), GetDefaultLayerFilter(body1.GetObjectLayer()));
+						{
+							// Defer restitution only when a second surface is at the impact pose within the contact slop.
+							// The wider speculative distance also finds nearby surfaces that cannot share this impact.
+							const float contact_slop = min(mPhysicsSettings.mPenetrationSlop, mPhysicsSettings.mSpeculativeContactDistance);
+							bounce_deferred = sTouchesAnotherBody(mNarrowPhaseQueryNoLock, body1, ccd_body->mBodyID2, body1.GetCenterOfMassTransform().PostTranslated(ccd_body->mFraction * ccd_body->mDeltaPosition), contact_slop, GetDefaultBroadPhaseLayerFilter(body1.GetObjectLayer()), GetDefaultLayerFilter(body1.GetObjectLayer()));
+						}
 						if (!bounce_deferred)
 						{
 							// Calculate velocity bias due to restitution
